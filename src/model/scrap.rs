@@ -1,7 +1,7 @@
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
 
-#[derive(Deserialize)]
-pub struct ScrapedUser {
+#[derive(Debug, Deserialize, Serialize)]
+pub struct ScrapedMedal {
     #[serde(rename = "achievements")]
     pub medals: Box<[ScrapedMedal]>,
 }
