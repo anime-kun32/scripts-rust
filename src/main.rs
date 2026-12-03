@@ -6,7 +6,7 @@ extern crate eyre;
 #[macro_use]
 extern crate tracing;
 
-use eyre::{Context as _, Report, Result};
+use eyre::{Context as _, ContextCompat as _, Report, Result};
 use self_update::Status;
 use task::Task;
 use tokio::{runtime::Builder as RuntimeBuilder, signal};
