@@ -1,14 +1,9 @@
 #![warn(clippy::all, nonstandard_style, rust_2018_idioms, unused)]
 
-#[macro_use]
-extern crate eyre;
-
-#[macro_use]
-extern crate tracing;
 
 use std::string::FromUtf8Error;
 
-use eyre::{Context as _, ContextCompat as _, Result};
+use eyre::{eyre, Context as _, ContextCompat as _, Result};
 use scraper::{Html, Selector};
 
 use crate::model::{ScrapedMedal, ScrapedUser};
