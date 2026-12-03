@@ -1,12 +1,12 @@
-use std::{collections::HashSet, ops::BitOr};
-
 use clap::{Parser, Subcommand};
-use eyre::Result;
-use self_update::Status;
 
 use crate::task::Task;
 
 use super::IntHasher;
+use std::{collections::HashSet, ops::BitOr};
+
+use eyre::Result;
+use self_update::Status;
 
 pub struct Args {
     pub delay: u64,
@@ -20,6 +20,7 @@ pub struct Args {
 
 pub enum ArgsResult {
     Args(Args, Option<Task>),
+    Export(Option<String>, Option<String>),
     Update(Result<Status>),
 }
 
@@ -37,13 +38,18 @@ impl Args {
             command,
         } = ArgsCli::parse();
 
-        if let Some(ArgCommand::Update) = command {
-            return ArgsResult::Update(update());
+        match command {
+            Some(ArgCommand::Update) => {
+                return ArgsResult::Update(update());
+            }
+            Some(ArgCommand::ExportMedals { json, sql }) => {
+                return ArgsResult::Export(json, sql);
+            }
+            None => {}
         }
 
         let task = task.into_iter().reduce(Task::bitor);
 
-        // Default delay when looping is 1 minute, otherwise 0
         let delay = initial_delay.unwrap_or_else(|| task.is_none() as u64);
 
         let args = Args {
@@ -64,28 +70,20 @@ impl Args {
 #[command(author, about = DESCRIPTION, version)]
 struct ArgsCli {
     #[arg(short, long, value_name = "USER_ID")]
-    /// Additional user id to check (repeatable)
     extra: Vec<u32>,
     #[arg(short, long, default_value_t = 12, value_name = "HOURS")]
-    /// Time inbetween two tasks
     interval: u64,
     #[arg(long, value_name = "MINUTES")]
-    /// Time until the first task is started
     initial_delay: Option<u64>,
     #[arg(short, long, action)]
-    /// Set this if progression should be sent to osekai
     progress: bool,
     #[arg(short, long, action)]
-    /// Set this if no logs should be displayed
     quiet: bool,
     #[arg(long, action)]
-    /// Set this to process only one user
     debug: bool,
     #[arg(short, long, default_value_t = 10)]
-    /// How many requests to perform per second
     rate: u32,
     #[arg(short, long)]
-    /// Specific task to be run only once (repeatable)
     task: Vec<Task>,
     #[command(subcommand)]
     command: Option<ArgCommand>,
@@ -93,7 +91,16 @@ struct ArgsCli {
 
 #[derive(Subcommand)]
 enum ArgCommand {
-    /// Just check for an update and install it
+    /// Export osu! medals locally without requiring an Osekai database.
+    ExportMedals {
+        /// JSON output path
+        #[arg(long, value_name = "PATH")]
+        json: Option<String>,
+        /// SQL output path
+        #[arg(long, value_name = "PATH")]
+        sql: Option<String>,
+    },
+    /// Check for an update and install it
     Update,
 }
 
@@ -129,25 +136,16 @@ fn update() -> Result<Status> {
 
 static DESCRIPTION: &str = concat!(
     r#"
-#################################################
-##  ,-----.               ,--.           ,--.  ##
-## '  .-.  ' ,---.  ,---. |  |,-. ,--,--.`--'  ##
-## |  | |  |(  .-' | .-. :|     /' ,-.  |,--.  ##
-## '  '-'  '.-'  `)\   --.|  \  \\ '-'  ||  |  ##
-##  `-----' `----'  `----'`--'`--'`--`--'`--'  ##
-#################################################
+Script to gather medal, user, and badge data, process it, and upload it to osekai.
 
-Script to gather medal, user, and badge data, 
-process it, and upload it to osekai.
+Local medal export:
+  export-medals --json medals.json --sql medals.sql
 
 Task values:
   - medals: A full list of medals will be retrieved and uploaded.
-  - rarity: Retrieve the top 10,000 users for all modes to
-      calculate medal rarities and upload them.
+  - rarity: Retrieve leaderboard users to calculate medal rarities.
   - ranking: Process all users and upload them.
   - badges: Collect badges of all available users and upload them.
-  - default: medals | ranking | badges
-  - full: medals | ranking | badges | rarity
 
 Version: "#,
     env!("CARGO_PKG_VERSION")
