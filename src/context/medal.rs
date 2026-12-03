@@ -1,6 +1,7 @@
+
 use std::string::FromUtf8Error;
 
-use eyre::{Context as _, ContextCompat as _, Result};
+use eyre::{eyre, Context as _, ContextCompat as _, Result};
 use scraper::{Html, Selector};
 
 use crate::model::{ScrapedMedal, ScrapedUser};
@@ -17,7 +18,9 @@ impl Context {
 
         let html_str = String::from_utf8(bytes)
             .map_err(FromUtf8Error::into_bytes)
-            .map_err(|bytes| eyre!("received invalid UTF-8 while gathering medals: {bytes:?}"))?;
+            .map_err(|bytes| {
+                eyre!("received invalid UTF-8 while gathering medals: {bytes:?}")
+            })?;
 
         let html = Html::parse_fragment(&html_str);
         let divs = Selector::parse("div").expect("invalid selector");
