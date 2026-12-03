@@ -13,6 +13,7 @@ use self_update::Status;
 use task::Task;
 use tokio::{runtime::Builder as RuntimeBuilder, signal};
 use util::ArgsResult;
+use eyre::{Context as _, ContextCompat as _, Report, Result};
 
 use crate::util::Args;
 
