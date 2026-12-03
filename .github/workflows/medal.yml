@@ -1,0 +1,42 @@
+
+name: Export osu! Medals
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-medals:
+    name: Export Medal Data
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build executable
+        run: cargo build --release
+
+      - name: Export medals
+        run: |
+          ./target/release/osekai-scripts export-medals \
+            --json medals.json \
+            --sql medals.sql
+
+      - name: Upload exported files
+        uses: actions/upload-artifact@v4
+        with:
+          name: osu-medal-export
+          path: |
+            medals.json
+            medals.sql
+          if-no-files-found: error
+          retention-days: 30
